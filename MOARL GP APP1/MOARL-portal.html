@@ -1,0 +1,2525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MOARL — Mother of All Real-Time Libraries</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --void: #06060a;
+  --deep: #0c0c14;
+  --surface: #11111d;
+  --panel: #161624;
+  --border: #1e1e32;
+  --border-bright: #2a2a48;
+  --gold: #c9a84c;
+  --gold-dim: #8a6f2e;
+  --gold-bright: #f0c96a;
+  --amber: #e8943a;
+  --crimson: #c94040;
+  --teal: #2db8b8;
+  --silver: #8888aa;
+  --mist: #aaaacc;
+  --snow: #e8e8f4;
+  --white: #f4f4ff;
+  --glow: rgba(201,168,76,0.08);
+  --glow-strong: rgba(201,168,76,0.15);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'DM Mono', monospace;
+  background: var(--void);
+  color: var(--snow);
+  min-height: 100vh;
+  overflow-x: hidden;
+  cursor: default;
+}
+
+/* ═══════════ SCROLLBAR ═══════════ */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--void); }
+::-webkit-scrollbar-thumb { background: var(--gold-dim); border-radius: 3px; }
+
+/* ═══════════ LOADER ═══════════ */
+#loader {
+  position: fixed; inset: 0;
+  background: var(--void);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  z-index: 9999;
+  transition: opacity 0.8s ease, transform 0.8s ease;
+}
+#loader.hidden { opacity: 0; pointer-events: none; transform: scale(1.05); }
+.loader-emblem {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 72px;
+  color: var(--gold);
+  letter-spacing: -2px;
+  animation: pulse-gold 2s ease-in-out infinite;
+  margin-bottom: 24px;
+}
+.loader-bar-wrap {
+  width: 260px; height: 2px;
+  background: var(--border);
+  border-radius: 1px;
+  overflow: hidden;
+}
+.loader-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--gold-dim), var(--gold-bright), var(--gold-dim));
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+  width: 0%;
+  transition: width 0.1s linear;
+}
+.loader-label {
+  margin-top: 16px;
+  font-size: 11px;
+  letter-spacing: 3px;
+  color: var(--silver);
+  text-transform: uppercase;
+}
+
+/* ═══════════ AUTH OVERLAY ═══════════ */
+#auth-overlay {
+  position: fixed; inset: 0;
+  background: rgba(6,6,10,0.97);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 888;
+  backdrop-filter: blur(20px);
+  transition: opacity 0.5s ease;
+}
+#auth-overlay.hidden { opacity: 0; pointer-events: none; }
+
+.auth-card {
+  background: var(--panel);
+  border: 1px solid var(--border-bright);
+  border-radius: 20px;
+  padding: 52px 48px;
+  width: 440px;
+  max-width: 95vw;
+  position: relative;
+  overflow: hidden;
+  animation: slide-up 0.6s cubic-bezier(0.22,1,0.36,1) forwards;
+}
+.auth-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+.auth-brand {
+  text-align: center;
+  margin-bottom: 36px;
+}
+.auth-brand-name {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--gold);
+  letter-spacing: 1px;
+  display: block;
+}
+.auth-brand-sub {
+  font-size: 10px;
+  letter-spacing: 4px;
+  color: var(--silver);
+  text-transform: uppercase;
+  margin-top: 4px;
+  display: block;
+}
+.auth-tabs {
+  display: flex;
+  border: 1px solid var(--border-bright);
+  border-radius: 10px;
+  margin-bottom: 28px;
+  overflow: hidden;
+}
+.auth-tab {
+  flex: 1; padding: 10px;
+  background: transparent;
+  border: none;
+  color: var(--silver);
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.auth-tab.active {
+  background: var(--gold);
+  color: var(--void);
+  font-weight: 500;
+}
+.auth-form { display: flex; flex-direction: column; gap: 14px; }
+.auth-input-group { position: relative; }
+.auth-input-group label {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--silver);
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.auth-input {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border-bright);
+  border-radius: 10px;
+  padding: 12px 16px;
+  color: var(--snow);
+  font-family: 'DM Mono', monospace;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.auth-input:focus { border-color: var(--gold); }
+.auth-btn {
+  margin-top: 8px;
+  width: 100%;
+  padding: 14px;
+  background: linear-gradient(135deg, var(--gold-dim), var(--gold), var(--gold-bright));
+  border: none;
+  border-radius: 10px;
+  color: var(--void);
+  font-family: 'Syne', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.auth-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(201,168,76,0.3); }
+.auth-social {
+  margin-top: 20px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--silver);
+}
+.auth-social-btns {
+  display: flex; gap: 10px;
+  margin-top: 12px;
+  justify-content: center;
+}
+.social-btn {
+  padding: 8px 20px;
+  border: 1px solid var(--border-bright);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--mist);
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.social-btn:hover { border-color: var(--gold-dim); color: var(--gold); }
+
+/* ═══════════ TOPBAR ═══════════ */
+#topbar {
+  position: fixed; top: 0; left: 0; right: 0;
+  height: 60px;
+  background: rgba(6,6,10,0.92);
+  backdrop-filter: blur(24px);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center;
+  padding: 0 28px;
+  z-index: 500;
+  gap: 0;
+}
+.topbar-logo {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--gold);
+  letter-spacing: 1px;
+  white-space: nowrap;
+  text-decoration: none;
+  margin-right: 28px;
+  flex-shrink: 0;
+}
+.topbar-logo span { color: var(--silver); font-size: 11px; font-family: 'DM Mono', monospace; font-weight: 400; display: block; letter-spacing: 2px; }
+.topbar-search {
+  flex: 1;
+  max-width: 500px;
+  display: flex;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0 14px;
+  gap: 8px;
+  transition: border-color 0.2s;
+}
+.topbar-search:focus-within { border-color: var(--gold-dim); }
+.topbar-search input {
+  flex: 1; border: none; background: transparent;
+  color: var(--snow); font-family: 'DM Mono', monospace;
+  font-size: 13px; padding: 9px 0; outline: none;
+}
+.topbar-search input::placeholder { color: var(--silver); }
+.topbar-search button {
+  background: none; border: none;
+  color: var(--gold); cursor: pointer; font-size: 16px;
+  padding: 4px;
+}
+.topbar-nav {
+  display: flex; align-items: center; gap: 4px;
+  margin-left: 20px;
+}
+.nav-btn {
+  padding: 7px 14px;
+  border: none; background: transparent;
+  color: var(--silver);
+  font-family: 'DM Mono', monospace;
+  font-size: 11px; letter-spacing: 1px;
+  cursor: pointer; border-radius: 8px;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.nav-btn:hover { color: var(--gold); background: var(--glow); }
+.nav-btn.active { color: var(--gold); background: var(--glow-strong); }
+.topbar-actions {
+  display: flex; align-items: center; gap: 10px;
+  margin-left: auto;
+}
+.ai-badge {
+  padding: 5px 12px;
+  background: linear-gradient(135deg, #1a1040, #2a1060);
+  border: 1px solid #6030c0;
+  border-radius: 20px;
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: #c080ff;
+  font-family: 'DM Mono', monospace;
+  white-space: nowrap;
+}
+.user-avatar {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--gold-dim), var(--gold));
+  border: 2px solid var(--gold);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 14px; font-weight: 700;
+  color: var(--void);
+  cursor: pointer;
+  position: relative;
+}
+.user-menu {
+  position: absolute;
+  top: calc(100% + 8px); right: 0;
+  background: var(--panel);
+  border: 1px solid var(--border-bright);
+  border-radius: 12px;
+  padding: 8px;
+  width: 180px;
+  display: none;
+  z-index: 999;
+}
+.user-menu.open { display: block; }
+.user-menu-item {
+  padding: 9px 14px;
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--mist);
+  cursor: pointer;
+  display: flex; align-items: center; gap: 8px;
+  transition: all 0.15s;
+}
+.user-menu-item:hover { background: var(--glow); color: var(--gold); }
+
+/* ═══════════ SIDEBAR ═══════════ */
+#sidebar {
+  position: fixed;
+  top: 60px; left: 0; bottom: 0;
+  width: 220px;
+  background: var(--deep);
+  border-right: 1px solid var(--border);
+  padding: 20px 12px;
+  overflow-y: auto;
+  z-index: 400;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.sidebar-section {
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: var(--silver);
+  text-transform: uppercase;
+  padding: 8px 12px 4px;
+  margin-top: 12px;
+}
+.sidebar-btn {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: var(--mist);
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+  transition: all 0.2s;
+  position: relative;
+}
+.sidebar-btn:hover { background: var(--glow); color: var(--snow); }
+.sidebar-btn.active {
+  background: var(--glow-strong);
+  color: var(--gold);
+}
+.sidebar-btn.active::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 20%; bottom: 20%;
+  width: 3px;
+  background: var(--gold);
+  border-radius: 0 2px 2px 0;
+}
+.sidebar-icon { font-size: 15px; }
+.badge-count {
+  margin-left: auto;
+  background: var(--gold);
+  color: var(--void);
+  font-size: 9px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 8px;
+  min-width: 18px;
+  text-align: center;
+}
+
+/* ═══════════ MAIN CONTENT ═══════════ */
+#main {
+  margin-left: 220px;
+  padding-top: 60px;
+  min-height: 100vh;
+}
+
+/* ═══════════ VIEWS ═══════════ */
+.view { display: none; padding: 32px; }
+.view.active { display: block; animation: fade-up 0.4s ease forwards; }
+
+/* ═══════════ HERO ═══════════ */
+.hero {
+  position: relative;
+  min-height: 380px;
+  border-radius: 20px;
+  overflow: hidden;
+  margin-bottom: 36px;
+  display: flex; align-items: center;
+  background: radial-gradient(ellipse at 20% 50%, rgba(140,90,20,0.2) 0%, transparent 60%),
+              radial-gradient(ellipse at 80% 20%, rgba(20,20,80,0.3) 0%, transparent 60%),
+              linear-gradient(160deg, var(--surface) 0%, var(--deep) 100%);
+  border: 1px solid var(--border);
+}
+.hero-bg {
+  position: absolute; inset: 0;
+  background-image: 
+    repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(201,168,76,0.04) 40px),
+    repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(201,168,76,0.04) 40px);
+  pointer-events: none;
+}
+.hero-content { position: relative; padding: 52px 56px; z-index: 2; }
+.hero-tag {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(201,168,76,0.1);
+  border: 1px solid rgba(201,168,76,0.3);
+  border-radius: 20px;
+  padding: 5px 14px;
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: var(--gold);
+  text-transform: uppercase;
+  margin-bottom: 20px;
+}
+.live-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: #4cff88;
+  animation: blink 1.5s ease-in-out infinite;
+}
+.hero-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(36px, 5vw, 62px);
+  font-weight: 700;
+  line-height: 1.08;
+  color: var(--white);
+  margin-bottom: 16px;
+}
+.hero-title em {
+  font-style: italic;
+  color: var(--gold);
+}
+.hero-sub {
+  font-size: 13px;
+  color: var(--mist);
+  line-height: 1.7;
+  max-width: 520px;
+  margin-bottom: 32px;
+}
+.hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.btn-primary {
+  padding: 12px 28px;
+  background: linear-gradient(135deg, var(--gold-dim), var(--gold));
+  border: none; border-radius: 10px;
+  color: var(--void);
+  font-family: 'Syne', sans-serif;
+  font-size: 13px; font-weight: 700;
+  letter-spacing: 1px; text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-decoration: none;
+  display: inline-flex; align-items: center; gap: 8px;
+}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(201,168,76,0.35); }
+.btn-outline {
+  padding: 12px 28px;
+  border: 1px solid var(--border-bright);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--snow);
+  font-family: 'Syne', sans-serif;
+  font-size: 13px; font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: inline-flex; align-items: center; gap: 8px;
+}
+.btn-outline:hover { border-color: var(--gold-dim); color: var(--gold); background: var(--glow); }
+.hero-stats {
+  position: absolute; right: 52px; top: 50%; transform: translateY(-50%);
+  display: flex; flex-direction: column; gap: 20px;
+}
+.hero-stat {
+  text-align: right;
+}
+.hero-stat-num {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--gold);
+  display: block;
+}
+.hero-stat-lbl {
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--silver);
+  text-transform: uppercase;
+}
+
+/* ═══════════ SECTION TITLE ═══════════ */
+.section-header {
+  display: flex; align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.section-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 26px; font-weight: 600;
+  color: var(--white);
+}
+.section-title span { color: var(--gold); }
+.section-link {
+  font-size: 11px; letter-spacing: 1px;
+  color: var(--gold-dim);
+  cursor: pointer;
+  border-bottom: 1px solid var(--gold-dim);
+  padding-bottom: 1px;
+  transition: color 0.2s;
+}
+.section-link:hover { color: var(--gold); border-color: var(--gold); }
+
+/* ═══════════ BOOK GRID ═══════════ */
+.book-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 20px;
+  margin-bottom: 40px;
+}
+.book-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.22,1,0.36,1);
+  position: relative;
+  group: true;
+}
+.book-card:hover {
+  transform: translateY(-6px) scale(1.02);
+  border-color: var(--gold-dim);
+  box-shadow: 0 16px 40px rgba(0,0,0,0.4), 0 0 20px rgba(201,168,76,0.1);
+}
+.book-cover {
+  width: 100%; aspect-ratio: 2/3;
+  object-fit: cover;
+  display: block;
+  background: linear-gradient(160deg, var(--surface), var(--deep));
+}
+.book-cover-placeholder {
+  width: 100%; aspect-ratio: 2/3;
+  background: linear-gradient(160deg, var(--surface), var(--deep));
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 8px;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 11px;
+  color: var(--gold-dim);
+  text-align: center;
+  padding: 16px;
+  position: relative;
+}
+.cover-spine {
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 8px;
+  background: linear-gradient(180deg, var(--gold-dim), var(--gold-bright), var(--gold-dim));
+}
+.cover-emoji { font-size: 36px; }
+.book-info { padding: 12px; }
+.book-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 14px; font-weight: 600;
+  color: var(--snow);
+  line-height: 1.3;
+  margin-bottom: 4px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.book-author {
+  font-size: 10px;
+  color: var(--silver);
+  margin-bottom: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.book-meta {
+  display: flex; align-items: center;
+  justify-content: space-between;
+}
+.book-badge {
+  font-size: 9px; letter-spacing: 1px;
+  padding: 3px 8px; border-radius: 6px;
+  background: rgba(201,168,76,0.12);
+  color: var(--gold-dim);
+  border: 1px solid rgba(201,168,76,0.2);
+}
+.book-badge.free { background: rgba(45,184,184,0.1); color: var(--teal); border-color: rgba(45,184,184,0.2); }
+.book-rating { font-size: 10px; color: var(--gold); }
+.book-actions-overlay {
+  position: absolute; inset: 0;
+  background: rgba(6,6,10,0.85);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 10px;
+  opacity: 0;
+  transition: opacity 0.2s;
+  backdrop-filter: blur(4px);
+}
+.book-card:hover .book-actions-overlay { opacity: 1; }
+.overlay-btn {
+  padding: 9px 22px;
+  border-radius: 8px;
+  border: none;
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.overlay-btn.read {
+  background: var(--gold);
+  color: var(--void);
+}
+.overlay-btn.download {
+  background: transparent;
+  border: 1px solid var(--border-bright);
+  color: var(--snow);
+}
+.overlay-btn:hover { transform: scale(1.03); }
+
+/* ═══════════ CATEGORIES ═══════════ */
+.category-strip {
+  display: flex; gap: 10px;
+  overflow-x: auto; padding-bottom: 4px;
+  margin-bottom: 28px;
+  scrollbar-width: none;
+}
+.category-strip::-webkit-scrollbar { display: none; }
+.cat-btn {
+  padding: 9px 18px;
+  border: 1px solid var(--border-bright);
+  border-radius: 20px;
+  background: transparent;
+  color: var(--mist);
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+.cat-btn:hover { border-color: var(--gold-dim); color: var(--gold); }
+.cat-btn.active {
+  background: var(--gold);
+  color: var(--void);
+  border-color: var(--gold);
+}
+
+/* ═══════════ STATS BAR ═══════════ */
+.stats-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 32px;
+}
+.stat-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px 22px;
+  position: relative;
+  overflow: hidden;
+}
+.stat-card::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--gold-dim);
+  opacity: 0.4;
+}
+.stat-num {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 30px; font-weight: 700;
+  color: var(--gold);
+  display: block;
+}
+.stat-lbl { font-size: 10px; letter-spacing: 2px; color: var(--silver); text-transform: uppercase; }
+.stat-delta { font-size: 11px; color: #4cff88; margin-top: 6px; }
+
+/* ═══════════ AI ASSISTANT ═══════════ */
+.ai-panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 140px);
+}
+.ai-header {
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 14px;
+  background: linear-gradient(90deg, rgba(96,48,192,0.1), transparent);
+}
+.ai-avatar {
+  width: 42px; height: 42px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #4020a0, #8040d0);
+  border: 2px solid #6030c0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+.ai-info h3 {
+  font-family: 'Syne', sans-serif;
+  font-size: 15px; font-weight: 700;
+  color: var(--white);
+}
+.ai-info p { font-size: 11px; color: var(--silver); }
+.ai-status {
+  margin-left: auto;
+  display: flex; align-items: center; gap: 6px;
+  font-size: 11px; color: #4cff88;
+}
+.ai-messages {
+  flex: 1; overflow-y: auto;
+  padding: 24px;
+  display: flex; flex-direction: column; gap: 16px;
+}
+.msg {
+  max-width: 75%;
+  animation: fade-up 0.3s ease forwards;
+}
+.msg.user { align-self: flex-end; }
+.msg.ai { align-self: flex-start; }
+.msg-bubble {
+  padding: 14px 18px;
+  border-radius: 16px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.msg.user .msg-bubble {
+  background: linear-gradient(135deg, var(--gold-dim), var(--gold));
+  color: var(--void);
+  border-radius: 16px 16px 4px 16px;
+}
+.msg.ai .msg-bubble {
+  background: var(--surface);
+  border: 1px solid var(--border-bright);
+  color: var(--snow);
+  border-radius: 4px 16px 16px 16px;
+}
+.msg-time { font-size: 10px; color: var(--silver); margin-top: 4px; text-align: right; }
+.msg.ai .msg-time { text-align: left; }
+.ai-typing {
+  display: flex; gap: 5px; align-items: center;
+  padding: 14px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border-bright);
+  border-radius: 4px 16px 16px 16px;
+  width: fit-content;
+}
+.typing-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--silver);
+  animation: typing 1.2s ease-in-out infinite;
+}
+.typing-dot:nth-child(2) { animation-delay: 0.2s; }
+.typing-dot:nth-child(3) { animation-delay: 0.4s; }
+.ai-input-area {
+  border-top: 1px solid var(--border);
+  padding: 16px 20px;
+  background: var(--deep);
+}
+.ai-quick-prompts {
+  display: flex; gap: 8px; flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.quick-prompt {
+  padding: 6px 14px;
+  border: 1px solid var(--border-bright);
+  border-radius: 16px;
+  background: transparent;
+  color: var(--mist);
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.quick-prompt:hover { border-color: var(--gold-dim); color: var(--gold); }
+.ai-input-row {
+  display: flex; gap: 10px; align-items: flex-end;
+}
+.ai-textarea {
+  flex: 1;
+  background: var(--surface);
+  border: 1px solid var(--border-bright);
+  border-radius: 12px;
+  padding: 12px 16px;
+  color: var(--snow);
+  font-family: 'DM Mono', monospace;
+  font-size: 13px;
+  resize: none;
+  outline: none;
+  min-height: 48px;
+  max-height: 140px;
+  transition: border-color 0.2s;
+}
+.ai-textarea:focus { border-color: var(--gold-dim); }
+.ai-send-btn {
+  width: 48px; height: 48px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #4020a0, #8040d0);
+  border: none;
+  color: white;
+  font-size: 18px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.2s;
+}
+.ai-send-btn:hover { transform: scale(1.05); box-shadow: 0 4px 16px rgba(96,48,192,0.4); }
+
+/* ═══════════ READER ═══════════ */
+#reader-overlay {
+  position: fixed; inset: 0;
+  background: #08080e;
+  z-index: 700;
+  display: none;
+  flex-direction: column;
+}
+#reader-overlay.open { display: flex; }
+.reader-topbar {
+  height: 54px;
+  background: var(--deep);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center;
+  padding: 0 20px; gap: 16px;
+}
+.reader-close {
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  background: transparent;
+  border: 1px solid var(--border-bright);
+  color: var(--silver);
+  font-size: 16px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s;
+}
+.reader-close:hover { border-color: var(--crimson); color: var(--crimson); }
+.reader-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 16px; color: var(--snow);
+  flex: 1;
+}
+.reader-controls {
+  display: flex; gap: 8px;
+}
+.reader-ctrl {
+  padding: 6px 14px;
+  border: 1px solid var(--border-bright);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--mist);
+  font-size: 11px; cursor: pointer;
+  transition: all 0.2s;
+}
+.reader-ctrl:hover { border-color: var(--gold-dim); color: var(--gold); }
+.reader-body {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  justify-content: center;
+  padding: 48px 24px;
+  background: var(--void);
+}
+.reader-page {
+  max-width: 680px;
+  width: 100%;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 19px;
+  line-height: 1.8;
+  color: #d8d8e8;
+}
+.reader-page h1 {
+  font-size: 34px; font-weight: 700;
+  color: var(--white);
+  margin-bottom: 8px;
+}
+.reader-page h2 {
+  font-size: 22px;
+  color: var(--gold);
+  margin: 32px 0 16px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+}
+.reader-page p { margin-bottom: 20px; }
+.reader-page blockquote {
+  border-left: 3px solid var(--gold);
+  padding-left: 20px;
+  color: var(--mist);
+  font-style: italic;
+  margin: 28px 0;
+}
+.reader-progress {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  height: 3px;
+  background: var(--border);
+}
+.reader-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--gold-dim), var(--gold));
+  transition: width 0.1s;
+}
+
+/* ═══════════ SEARCH VIEW ═══════════ */
+.search-hero {
+  text-align: center;
+  padding: 48px 0 36px;
+}
+.search-hero h1 {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 48px; font-weight: 700;
+  color: var(--white);
+  margin-bottom: 12px;
+}
+.search-hero h1 span { color: var(--gold); }
+.search-big {
+  display: flex;
+  max-width: 680px;
+  margin: 0 auto;
+  background: var(--panel);
+  border: 1px solid var(--border-bright);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+}
+.search-big input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  padding: 18px 22px;
+  font-family: 'DM Mono', monospace;
+  font-size: 15px;
+  color: var(--snow);
+  outline: none;
+}
+.search-big button {
+  padding: 0 28px;
+  background: linear-gradient(135deg, var(--gold-dim), var(--gold));
+  border: none;
+  color: var(--void);
+  font-family: 'Syne', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: all 0.2s;
+}
+.search-big button:hover { opacity: 0.9; }
+.search-filters {
+  display: flex; gap: 10px; flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 16px;
+}
+.filter-chip {
+  padding: 7px 16px;
+  border: 1px solid var(--border-bright);
+  border-radius: 20px;
+  background: transparent;
+  color: var(--mist);
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.filter-chip:hover, .filter-chip.active { border-color: var(--gold-dim); color: var(--gold); background: var(--glow); }
+.search-results-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 20px;
+  margin-top: 32px;
+}
+
+/* ═══════════ LIBRARY SOURCES ═══════════ */
+.sources-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+  margin-bottom: 40px;
+}
+.source-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  transition: all 0.2s;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+.source-card:hover { border-color: var(--gold-dim); transform: translateY(-2px); }
+.source-flag { font-size: 28px; margin-bottom: 10px; }
+.source-name {
+  font-family: 'Syne', sans-serif;
+  font-size: 14px; font-weight: 700;
+  color: var(--snow); margin-bottom: 4px;
+}
+.source-desc { font-size: 11px; color: var(--silver); line-height: 1.5; }
+.source-meta {
+  display: flex; justify-content: space-between;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.source-count { font-size: 12px; color: var(--gold); }
+.source-status {
+  font-size: 9px; letter-spacing: 1px;
+  color: #4cff88;
+  background: rgba(76,255,136,0.08);
+  padding: 3px 8px; border-radius: 8px;
+}
+
+/* ═══════════ COLLECTION / BOOKMARKS ═══════════ */
+.collection-list {
+  display: flex; flex-direction: column; gap: 12px;
+}
+.collection-item {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 18px 20px;
+  display: flex; align-items: center; gap: 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.collection-item:hover { border-color: var(--gold-dim); }
+.collection-cover {
+  width: 48px; height: 68px;
+  border-radius: 6px;
+  object-fit: cover;
+  background: linear-gradient(160deg, var(--surface), var(--deep));
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px;
+}
+.collection-info { flex: 1; min-width: 0; }
+.collection-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 17px; color: var(--snow);
+  margin-bottom: 4px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.collection-author { font-size: 11px; color: var(--silver); margin-bottom: 6px; }
+.collection-progress-bar {
+  height: 3px;
+  background: var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.collection-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--gold-dim), var(--gold));
+}
+.collection-actions {
+  display: flex; gap: 8px;
+}
+.action-icon-btn {
+  width: 34px; height: 34px;
+  border-radius: 8px;
+  border: 1px solid var(--border-bright);
+  background: transparent;
+  color: var(--mist);
+  font-size: 14px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s;
+}
+.action-icon-btn:hover { border-color: var(--gold-dim); color: var(--gold); }
+
+/* ═══════════ NOTIFICATIONS ═══════════ */
+.notif-list { display: flex; flex-direction: column; gap: 10px; }
+.notif-item {
+  display: flex; gap: 14px; align-items: flex-start;
+  padding: 16px 18px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  transition: all 0.2s;
+}
+.notif-item.unread { border-left: 3px solid var(--gold); }
+.notif-icon {
+  width: 36px; height: 36px;
+  border-radius: 10px;
+  background: var(--glow-strong);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.notif-title { font-size: 13px; color: var(--snow); margin-bottom: 3px; }
+.notif-body { font-size: 11px; color: var(--silver); line-height: 1.5; }
+.notif-time { font-size: 10px; color: var(--silver); margin-top: 4px; }
+
+/* ═══════════ DEEPSEEK PANEL ═══════════ */
+.deepseek-panel {
+  background: linear-gradient(135deg, rgba(16,8,40,0.9), rgba(24,12,60,0.9));
+  border: 1px solid rgba(120,60,240,0.3);
+  border-radius: 20px;
+  padding: 28px;
+  margin-bottom: 28px;
+  position: relative;
+  overflow: hidden;
+}
+.deepseek-panel::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 100% 0%, rgba(120,60,240,0.15) 0%, transparent 60%);
+  pointer-events: none;
+}
+.ds-header {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 20px;
+}
+.ds-logo {
+  width: 40px; height: 40px;
+  background: linear-gradient(135deg, #3010a0, #7030d0);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+}
+.ds-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 16px; font-weight: 700;
+  color: #c080ff;
+}
+.ds-sub { font-size: 11px; color: var(--silver); }
+.ds-features {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+}
+.ds-feature {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(120,60,240,0.2);
+  border-radius: 12px;
+  padding: 14px;
+  transition: all 0.2s;
+  cursor: pointer;
+}
+.ds-feature:hover { border-color: rgba(120,60,240,0.5); background: rgba(255,255,255,0.07); }
+.ds-feature-icon { font-size: 22px; margin-bottom: 6px; }
+.ds-feature-name { font-size: 12px; color: var(--snow); font-family: 'Syne', sans-serif; font-weight: 600; margin-bottom: 3px; }
+.ds-feature-desc { font-size: 10px; color: var(--silver); line-height: 1.4; }
+
+/* ═══════════ TOAST ═══════════ */
+#toast {
+  position: fixed;
+  bottom: 28px; right: 28px;
+  background: var(--panel);
+  border: 1px solid var(--border-bright);
+  border-radius: 12px;
+  padding: 14px 20px;
+  font-size: 13px;
+  color: var(--snow);
+  z-index: 9000;
+  transform: translateY(100px);
+  opacity: 0;
+  transition: all 0.3s cubic-bezier(0.22,1,0.36,1);
+  max-width: 320px;
+  display: flex; align-items: center; gap: 10px;
+}
+#toast.show { transform: translateY(0); opacity: 1; }
+
+/* ═══════════ ANIMATIONS ═══════════ */
+@keyframes pulse-gold {
+  0%, 100% { text-shadow: 0 0 20px rgba(201,168,76,0.3); }
+  50% { text-shadow: 0 0 40px rgba(201,168,76,0.6); }
+}
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+@keyframes typing {
+  0%, 60%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-6px); }
+}
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  33% { transform: translateY(-8px) rotate(1deg); }
+  66% { transform: translateY(-4px) rotate(-1deg); }
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  #sidebar { display: none; }
+  #main { margin-left: 0; }
+  .hero-stats { display: none; }
+  .stats-bar { grid-template-columns: repeat(2,1fr); }
+}
+@media (max-width: 600px) {
+  .topbar-nav { display: none; }
+  .view { padding: 20px; }
+  .hero-content { padding: 32px 24px; }
+}
+</style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="loader-emblem">📚</div>
+  <div style="font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:700;color:var(--gold);margin-bottom:8px;letter-spacing:2px;">MOARL</div>
+  <div style="font-size:10px;letter-spacing:4px;color:var(--silver);margin-bottom:28px;">INITIALIZING GLOBAL LIBRARY NETWORK</div>
+  <div class="loader-bar-wrap"><div class="loader-bar" id="loader-bar"></div></div>
+  <div class="loader-label" id="loader-label">Connecting to 200+ world libraries…</div>
+</div>
+
+<!-- AUTH OVERLAY -->
+<div id="auth-overlay">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <span class="auth-brand-name">📚 MOARL</span>
+      <span class="auth-brand-sub">Mother of All Real-Time Libraries</span>
+    </div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchAuthTab('login')">Sign In</button>
+      <button class="auth-tab" onclick="switchAuthTab('register')">Register</button>
+    </div>
+    <div class="auth-form" id="auth-form-login">
+      <div class="auth-input-group">
+        <label>Email Address</label>
+        <input class="auth-input" type="email" placeholder="you@example.com" id="login-email">
+      </div>
+      <div class="auth-input-group">
+        <label>Password</label>
+        <input class="auth-input" type="password" placeholder="••••••••" id="login-pass">
+      </div>
+      <button class="auth-btn" onclick="doLogin()">Access Global Library →</button>
+      <div style="text-align:center;font-size:11px;color:var(--silver);margin-top:4px;">
+        <span style="cursor:pointer;color:var(--gold-dim)">Forgot password?</span> &nbsp;|&nbsp; Guest access: <span style="cursor:pointer;color:var(--gold-dim)" onclick="doGuest()">Enter as Guest</span>
+      </div>
+    </div>
+    <div class="auth-form" id="auth-form-register" style="display:none">
+      <div class="auth-input-group">
+        <label>Full Name</label>
+        <input class="auth-input" placeholder="Your full name" id="reg-name">
+      </div>
+      <div class="auth-input-group">
+        <label>Email</label>
+        <input class="auth-input" type="email" placeholder="you@example.com" id="reg-email">
+      </div>
+      <div class="auth-input-group">
+        <label>Password</label>
+        <input class="auth-input" type="password" placeholder="Min 8 characters" id="reg-pass">
+      </div>
+      <div class="auth-input-group">
+        <label>Country</label>
+        <input class="auth-input" placeholder="Your country" id="reg-country">
+      </div>
+      <button class="auth-btn" onclick="doRegister()">Create Free Account →</button>
+    </div>
+    <div class="auth-social">
+      <span>— or continue with —</span>
+      <div class="auth-social-btns">
+        <button class="social-btn" onclick="doGuest()">🌐 Google</button>
+        <button class="social-btn" onclick="doGuest()">📘 Facebook</button>
+        <button class="social-btn" onclick="doGuest()">🍎 Apple</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOPBAR -->
+<header id="topbar">
+  <a href="#" class="topbar-logo" onclick="switchView('home')">
+    📚 MOARL
+    <span>WORLD LIBRARY NETWORK</span>
+  </a>
+  <div class="topbar-search">
+    <span>🔍</span>
+    <input type="text" placeholder="Search 50M+ books, journals, manuscripts…" id="topbar-search-input" 
+      onkeydown="if(event.key==='Enter')performSearch()">
+    <button onclick="performSearch()">→</button>
+  </div>
+  <nav class="topbar-nav">
+    <button class="nav-btn active" onclick="switchView('home')">Home</button>
+    <button class="nav-btn" onclick="switchView('search')">Discover</button>
+    <button class="nav-btn" onclick="switchView('sources')">Libraries</button>
+    <button class="nav-btn" onclick="switchView('ai')">AI Agent</button>
+    <button class="nav-btn" onclick="switchView('collection')">My Shelf</button>
+  </nav>
+  <div class="topbar-actions">
+    <div class="ai-badge">⚡ DeepSeek AI</div>
+    <div class="user-avatar" id="user-avatar" onclick="toggleUserMenu()">G</div>
+    <div class="user-menu" id="user-menu">
+      <div class="user-menu-item" onclick="switchView('collection')">📚 My Shelf</div>
+      <div class="user-menu-item" onclick="switchView('notifications')">🔔 Notifications</div>
+      <div class="user-menu-item">⚙️ Settings</div>
+      <div class="user-menu-item">🌐 Language</div>
+      <div class="user-menu-item" style="color:var(--crimson)" onclick="doLogout()">↩ Sign Out</div>
+    </div>
+  </div>
+</header>
+
+<!-- SIDEBAR -->
+<aside id="sidebar">
+  <button class="sidebar-btn active" onclick="switchView('home')" data-view="home">
+    <span class="sidebar-icon">🏛️</span> Home
+  </button>
+  <button class="sidebar-btn" onclick="switchView('search')" data-view="search">
+    <span class="sidebar-icon">🔎</span> Discover Books
+  </button>
+  <button class="sidebar-btn" onclick="switchView('sources')" data-view="sources">
+    <span class="sidebar-icon">🌍</span> World Libraries
+  </button>
+  
+  <div class="sidebar-section">AI Intelligence</div>
+  <button class="sidebar-btn" onclick="switchView('ai')" data-view="ai">
+    <span class="sidebar-icon">🤖</span> AI Librarian
+  </button>
+  <button class="sidebar-btn" onclick="switchView('deepseek')" data-view="deepseek">
+    <span class="sidebar-icon">⚡</span> DeepSeek Tools
+  </button>
+  
+  <div class="sidebar-section">My Library</div>
+  <button class="sidebar-btn" onclick="switchView('collection')" data-view="collection">
+    <span class="sidebar-icon">📖</span> My Shelf
+    <span class="badge-count" id="shelf-count">0</span>
+  </button>
+  <button class="sidebar-btn" onclick="switchView('notifications')" data-view="notifications">
+    <span class="sidebar-icon">🔔</span> Notifications
+    <span class="badge-count">4</span>
+  </button>
+  
+  <div class="sidebar-section">Browse By</div>
+  <button class="sidebar-btn" onclick="filterByGenre('Fiction')">
+    <span class="sidebar-icon">🗺️</span> Fiction
+  </button>
+  <button class="sidebar-btn" onclick="filterByGenre('Science')">
+    <span class="sidebar-icon">🔬</span> Science
+  </button>
+  <button class="sidebar-btn" onclick="filterByGenre('History')">
+    <span class="sidebar-icon">⚔️</span> History
+  </button>
+  <button class="sidebar-btn" onclick="filterByGenre('Philosophy')">
+    <span class="sidebar-icon">🧠</span> Philosophy
+  </button>
+  <button class="sidebar-btn" onclick="filterByGenre('Technology')">
+    <span class="sidebar-icon">💻</span> Technology
+  </button>
+  <button class="sidebar-btn" onclick="filterByGenre('Art')">
+    <span class="sidebar-icon">🎨</span> Art & Culture
+  </button>
+</aside>
+
+<!-- MAIN -->
+<main id="main">
+
+  <!-- HOME VIEW -->
+  <div class="view active" id="view-home">
+    <div class="hero">
+      <div class="hero-bg"></div>
+      <div class="hero-content">
+        <div class="hero-tag"><div class="live-dot"></div>LIVE — 247 Libraries Connected Worldwide</div>
+        <h1 class="hero-title">The <em>Mother</em> of<br>All Real-Time<br>Libraries</h1>
+        <p class="hero-sub">Access 50+ million books, journals, manuscripts, and academic papers from 247 world-class libraries—powered by DeepSeek AI and Agentic intelligence. Free for all registered members.</p>
+        <div class="hero-actions">
+          <button class="btn-primary" onclick="switchView('search')">🔍 Start Exploring</button>
+          <button class="btn-outline" onclick="switchView('ai')">🤖 Ask AI Librarian</button>
+        </div>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <span class="hero-stat-num">50M+</span>
+          <span class="hero-stat-lbl">Total Books</span>
+        </div>
+        <div class="hero-stat">
+          <span class="hero-stat-num">247</span>
+          <span class="hero-stat-lbl">Libraries</span>
+        </div>
+        <div class="hero-stat">
+          <span class="hero-stat-num">190+</span>
+          <span class="hero-stat-lbl">Countries</span>
+        </div>
+        <div class="hero-stat">
+          <span class="hero-stat-num">100%</span>
+          <span class="hero-stat-lbl">Free Access</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats Bar -->
+    <div class="stats-bar">
+      <div class="stat-card">
+        <span class="stat-num" id="stat-books">50,247,831</span>
+        <span class="stat-lbl">Books Available</span>
+        <div class="stat-delta">↑ 1,240 added today</div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num">4.2M</span>
+        <span class="stat-lbl">Active Readers</span>
+        <div class="stat-delta">↑ 18% this month</div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num">89K</span>
+        <span class="stat-lbl">Downloads Today</span>
+        <div class="stat-delta">↑ Peak: 22:00 UTC</div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num">247</span>
+        <span class="stat-lbl">Library Partners</span>
+        <div class="stat-delta">↑ 3 new this week</div>
+      </div>
+    </div>
+
+    <!-- Category Strip -->
+    <div class="category-strip" id="home-cats">
+      <button class="cat-btn active" onclick="setCat(this,'All')">All Genres</button>
+      <button class="cat-btn" onclick="setCat(this,'fiction')">📖 Fiction</button>
+      <button class="cat-btn" onclick="setCat(this,'science')">🔬 Science</button>
+      <button class="cat-btn" onclick="setCat(this,'history')">⚔️ History</button>
+      <button class="cat-btn" onclick="setCat(this,'philosophy')">🧠 Philosophy</button>
+      <button class="cat-btn" onclick="setCat(this,'technology')">💻 Technology</button>
+      <button class="cat-btn" onclick="setCat(this,'art')">🎨 Art</button>
+      <button class="cat-btn" onclick="setCat(this,'medicine')">🏥 Medicine</button>
+      <button class="cat-btn" onclick="setCat(this,'biography')">👤 Biography</button>
+      <button class="cat-btn" onclick="setCat(this,'children')">🧒 Children</button>
+      <button class="cat-btn" onclick="setCat(this,'poetry')">🎭 Poetry</button>
+      <button class="cat-btn" onclick="setCat(this,'business')">💼 Business</button>
+      <button class="cat-btn" onclick="setCat(this,'law')">⚖️ Law</button>
+    </div>
+
+    <!-- Featured Books -->
+    <div class="section-header">
+      <h2 class="section-title">Featured <span>This Week</span></h2>
+      <span class="section-link" onclick="switchView('search')">View All →</span>
+    </div>
+    <div class="book-grid" id="featured-books"></div>
+
+    <!-- Trending -->
+    <div class="section-header">
+      <h2 class="section-title">Trending <span>Globally</span></h2>
+      <span class="section-link" onclick="switchView('search')">View All →</span>
+    </div>
+    <div class="book-grid" id="trending-books"></div>
+
+    <!-- Classic Literature -->
+    <div class="section-header">
+      <h2 class="section-title">Classic <span>Literature</span></h2>
+      <span class="section-link" onclick="switchView('search')">View All →</span>
+    </div>
+    <div class="book-grid" id="classic-books"></div>
+  </div>
+
+  <!-- SEARCH VIEW -->
+  <div class="view" id="view-search">
+    <div class="search-hero">
+      <h1>Discover <span>50M+</span> Books</h1>
+      <p style="color:var(--silver);font-size:13px;margin-bottom:24px;">Search across 247 international libraries in real-time</p>
+      <div class="search-big">
+        <input type="text" placeholder="Book title, author, ISBN, topic, or ask a question…" id="search-main-input"
+          onkeydown="if(event.key==='Enter')performSearch()">
+        <button onclick="performSearch()">SEARCH</button>
+      </div>
+      <div class="search-filters">
+        <button class="filter-chip active" onclick="setFilter(this,'all')">All</button>
+        <button class="filter-chip" onclick="setFilter(this,'ebook')">📱 E-Books</button>
+        <button class="filter-chip" onclick="setFilter(this,'pdf')">📄 PDFs</button>
+        <button class="filter-chip" onclick="setFilter(this,'audio')">🎧 Audiobooks</button>
+        <button class="filter-chip" onclick="setFilter(this,'journal')">📰 Journals</button>
+        <button class="filter-chip" onclick="setFilter(this,'manuscript')">📜 Manuscripts</button>
+        <button class="filter-chip" onclick="setFilter(this,'free')">✅ Free Only</button>
+      </div>
+    </div>
+
+    <div id="search-status" style="text-align:center;color:var(--silver);font-size:12px;margin:20px 0;display:none;"></div>
+    <div id="search-spinner" style="text-align:center;padding:30px;display:none;">
+      <div style="font-size:32px;animation:float 2s ease-in-out infinite;">📚</div>
+      <div style="margin-top:12px;font-size:12px;color:var(--silver);letter-spacing:2px;">SEARCHING GLOBAL LIBRARIES…</div>
+    </div>
+    <div class="search-results-grid" id="search-results"></div>
+  </div>
+
+  <!-- WORLD LIBRARIES VIEW -->
+  <div class="view" id="view-sources">
+    <div class="section-header" style="margin-bottom:28px;">
+      <h2 class="section-title">World <span>Library Network</span></h2>
+      <div class="ai-badge">⚡ Real-Time Sync</div>
+    </div>
+    <div class="sources-grid" id="sources-grid"></div>
+  </div>
+
+  <!-- AI LIBRARIAN VIEW -->
+  <div class="view" id="view-ai">
+    <div class="ai-panel">
+      <div class="ai-header">
+        <div class="ai-avatar">🤖</div>
+        <div class="ai-info">
+          <h3>MOARL AI Librarian</h3>
+          <p>Powered by DeepSeek × Claude — World's most advanced literary AI agent</p>
+        </div>
+        <div class="ai-status">
+          <div class="live-dot"></div> Online — Ready
+        </div>
+      </div>
+      <div class="ai-messages" id="ai-messages">
+        <div class="msg ai">
+          <div class="msg-bubble">
+            👋 Welcome to MOARL AI Librarian! I'm your personal literary intelligence powered by DeepSeek and advanced agentic AI.<br><br>
+            I can help you:<br>
+            📚 <strong>Find books</strong> across 50M+ titles from 247 world libraries<br>
+            🔍 <strong>Deep research</strong> on any topic or author<br>
+            📖 <strong>Summarize</strong> books, chapters, or academic papers<br>
+            🧠 <strong>Recommend</strong> books based on your interests<br>
+            🌍 <strong>Translate</strong> book descriptions in 100+ languages<br>
+            ✍️ <strong>Analyze</strong> literary themes, writing styles, and genres<br><br>
+            What would you like to explore today?
+          </div>
+          <div class="msg-time">MOARL AI • Just now</div>
+        </div>
+      </div>
+      <div class="ai-input-area">
+        <div class="ai-quick-prompts">
+          <button class="quick-prompt" onclick="sendQuickPrompt(this)">📚 Recommend classics</button>
+          <button class="quick-prompt" onclick="sendQuickPrompt(this)">🔬 Best science books 2024</button>
+          <button class="quick-prompt" onclick="sendQuickPrompt(this)">🧠 Philosophy for beginners</button>
+          <button class="quick-prompt" onclick="sendQuickPrompt(this)">📖 Summarize a book for me</button>
+          <button class="quick-prompt" onclick="sendQuickPrompt(this)">🌍 Books translated from Hindi</button>
+          <button class="quick-prompt" onclick="sendQuickPrompt(this)">📰 Latest AI research papers</button>
+        </div>
+        <div class="ai-input-row">
+          <textarea class="ai-textarea" id="ai-input" placeholder="Ask me anything about books, authors, research…" rows="1"
+            onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendAIMessage()}"
+            oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea>
+          <button class="ai-send-btn" onclick="sendAIMessage()">➤</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEEPSEEK VIEW -->
+  <div class="view" id="view-deepseek">
+    <div class="section-header">
+      <h2 class="section-title">DeepSeek <span>AI Tools</span></h2>
+      <div class="ai-badge">⚡ Agentic Intelligence</div>
+    </div>
+    <div class="deepseek-panel">
+      <div class="ds-header">
+        <div class="ds-logo">⚡</div>
+        <div>
+          <div class="ds-title">DeepSeek Agentic Intelligence Suite</div>
+          <div class="ds-sub">Advanced AI tools for the world's most powerful library experience</div>
+        </div>
+      </div>
+      <div class="ds-features">
+        <div class="ds-feature" onclick="useDeepSeekTool('Book DNA Analysis')">
+          <div class="ds-feature-icon">🧬</div>
+          <div class="ds-feature-name">Book DNA Analysis</div>
+          <div class="ds-feature-desc">Deconstruct any book into themes, motifs, narrative structure & writing style</div>
+        </div>
+        <div class="ds-feature" onclick="useDeepSeekTool('Cross-Library Search')">
+          <div class="ds-feature-icon">🌐</div>
+          <div class="ds-feature-name">Cross-Library Search</div>
+          <div class="ds-feature-desc">Simultaneous AI-powered search across all 247 connected world libraries</div>
+        </div>
+        <div class="ds-feature" onclick="useDeepSeekTool('AI Book Summarizer')">
+          <div class="ds-feature-icon">📋</div>
+          <div class="ds-feature-name">AI Book Summarizer</div>
+          <div class="ds-feature-desc">Get instant intelligent summaries, key insights and chapter breakdowns</div>
+        </div>
+        <div class="ds-feature" onclick="useDeepSeekTool('Literary Time Machine')">
+          <div class="ds-feature-icon">⏳</div>
+          <div class="ds-feature-name">Literary Time Machine</div>
+          <div class="ds-feature-desc">Explore how ideas evolved across centuries of human thought and writing</div>
+        </div>
+        <div class="ds-feature" onclick="useDeepSeekTool('Academic Research Agent')">
+          <div class="ds-feature-icon">🎓</div>
+          <div class="ds-feature-name">Research Agent</div>
+          <div class="ds-feature-desc">Autonomous AI agent that conducts deep academic research across journals</div>
+        </div>
+        <div class="ds-feature" onclick="useDeepSeekTool('Reading Personality Map')">
+          <div class="ds-feature-icon">🗺️</div>
+          <div class="ds-feature-name">Reading Personality Map</div>
+          <div class="ds-feature-desc">Build your literary DNA profile and get hyper-personalized recommendations</div>
+        </div>
+        <div class="ds-feature" onclick="useDeepSeekTool('Language Bridge')">
+          <div class="ds-feature-icon">🌏</div>
+          <div class="ds-feature-name">Language Bridge</div>
+          <div class="ds-feature-desc">Real-time translation of book content into 120+ languages with cultural context</div>
+        </div>
+        <div class="ds-feature" onclick="useDeepSeekTool('Citation Architect')">
+          <div class="ds-feature-icon">✍️</div>
+          <div class="ds-feature-name">Citation Architect</div>
+          <div class="ds-feature-desc">Auto-generate citations in APA, MLA, Chicago and 40+ academic formats</div>
+        </div>
+        <div class="ds-feature" onclick="useDeepSeekTool('Plagiarism Detector')">
+          <div class="ds-feature-icon">🔍</div>
+          <div class="ds-feature-name">Plagiarism Detector</div>
+          <div class="ds-feature-desc">Cross-reference text against millions of published works in our database</div>
+        </div>
+        <div class="ds-feature" onclick="useDeepSeekTool('Reading Coach')">
+          <div class="ds-feature-icon">🏃</div>
+          <div class="ds-feature-name">AI Reading Coach</div>
+          <div class="ds-feature-desc">Personalized reading plans, speed optimization and comprehension tracking</div>
+        </div>
+        <div class="ds-feature" onclick="useDeepSeekTool('Author Intelligence')">
+          <div class="ds-feature-icon">👤</div>
+          <div class="ds-feature-name">Author Intelligence</div>
+          <div class="ds-feature-desc">Deep profiles of 2M+ authors with works, influences and connections</div>
+        </div>
+        <div class="ds-feature" onclick="useDeepSeekTool('Knowledge Graph')">
+          <div class="ds-feature-icon">🕸️</div>
+          <div class="ds-feature-name">Knowledge Graph</div>
+          <div class="ds-feature-desc">Visualize connections between books, concepts, authors and disciplines</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DeepSeek AI Query Tool -->
+    <div style="background:var(--panel);border:1px solid var(--border);border-radius:20px;padding:24px;">
+      <h3 style="font-family:'Cormorant Garamond',serif;font-size:22px;color:var(--white);margin-bottom:16px;">
+        ⚡ DeepSeek Query Interface
+      </h3>
+      <div style="display:flex;gap:10px;margin-bottom:16px;">
+        <textarea id="ds-input" style="flex:1;background:var(--surface);border:1px solid var(--border-bright);border-radius:12px;padding:14px 16px;color:var(--snow);font-family:'DM Mono',monospace;font-size:13px;resize:none;outline:none;height:80px;" placeholder="Enter your research query, book question, or literary exploration…" onfocus="this.style.borderColor='var(--gold-dim)'" onblur="this.style.borderColor='var(--border-bright)'"></textarea>
+        <button onclick="runDeepSeek()" style="padding:0 24px;background:linear-gradient(135deg,#3010a0,#7030d0);border:none;border-radius:12px;color:white;font-family:'Syne',sans-serif;font-size:13px;font-weight:700;cursor:pointer;letter-spacing:1px;transition:all 0.2s;" onmouseover="this.style.transform='scale(1.03)'" onmouseout="this.style.transform='scale(1)'">
+          ⚡<br>QUERY
+        </button>
+      </div>
+      <div id="ds-response" style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;font-size:13px;color:var(--snow);line-height:1.7;min-height:80px;display:none;"></div>
+    </div>
+  </div>
+
+  <!-- MY SHELF VIEW -->
+  <div class="view" id="view-collection">
+    <div class="section-header" style="margin-bottom:28px;">
+      <h2 class="section-title">My <span>Shelf</span></h2>
+      <span class="section-link" onclick="switchView('search')">+ Add Books</span>
+    </div>
+    <div id="shelf-tabs" style="display:flex;gap:10px;margin-bottom:24px;">
+      <button class="cat-btn active" onclick="setShelfTab(this,'reading')">📖 Reading</button>
+      <button class="cat-btn" onclick="setShelfTab(this,'saved')">🔖 Saved</button>
+      <button class="cat-btn" onclick="setShelfTab(this,'completed')">✅ Completed</button>
+      <button class="cat-btn" onclick="setShelfTab(this,'downloads')">⬇️ Downloads</button>
+    </div>
+    <div class="collection-list" id="shelf-list">
+      <div style="text-align:center;padding:60px;color:var(--silver);">
+        <div style="font-size:48px;margin-bottom:16px;">📚</div>
+        <div style="font-family:'Cormorant Garamond',serif;font-size:22px;color:var(--mist);margin-bottom:8px;">Your shelf is empty</div>
+        <div style="font-size:13px;">Start reading or saving books to build your personal collection</div>
+        <button class="btn-primary" style="margin-top:24px;" onclick="switchView('search')">Discover Books</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NOTIFICATIONS VIEW -->
+  <div class="view" id="view-notifications">
+    <div class="section-header" style="margin-bottom:28px;">
+      <h2 class="section-title">🔔 <span>Notifications</span></h2>
+      <span class="section-link">Mark all read</span>
+    </div>
+    <div class="notif-list">
+      <div class="notif-item unread">
+        <div class="notif-icon">📚</div>
+        <div>
+          <div class="notif-title">New books added from British Library</div>
+          <div class="notif-body">1,240 new titles including rare manuscripts from the 18th century have been added to MOARL this week.</div>
+          <div class="notif-time">2 hours ago</div>
+        </div>
+      </div>
+      <div class="notif-item unread">
+        <div class="notif-icon">🤖</div>
+        <div>
+          <div class="notif-title">AI Librarian has a recommendation for you</div>
+          <div class="notif-body">Based on your reading history, we think you'll love "The Structure of Scientific Revolutions" by Thomas Kuhn.</div>
+          <div class="notif-time">5 hours ago</div>
+        </div>
+      </div>
+      <div class="notif-item unread">
+        <div class="notif-icon">🌍</div>
+        <div>
+          <div class="notif-title">National Library of India joined MOARL</div>
+          <div class="notif-body">350,000 books and documents now accessible, including rare Sanskrit manuscripts and Hindi literature classics.</div>
+          <div class="notif-time">Yesterday</div>
+        </div>
+      </div>
+      <div class="notif-item unread">
+        <div class="notif-icon">⚡</div>
+        <div>
+          <div class="notif-title">DeepSeek v3 integration complete</div>
+          <div class="notif-body">Your AI Librarian has been upgraded with DeepSeek's latest reasoning engine for deeper literary analysis.</div>
+          <div class="notif-time">2 days ago</div>
+        </div>
+      </div>
+      <div class="notif-item">
+        <div class="notif-icon">🎓</div>
+        <div>
+          <div class="notif-title">New academic journal collection added</div>
+          <div class="notif-body">Partnership with JSTOR and arXiv unlocks 8M+ academic papers across all scientific disciplines.</div>
+          <div class="notif-time">3 days ago</div>
+        </div>
+      </div>
+      <div class="notif-item">
+        <div class="notif-icon">🏆</div>
+        <div>
+          <div class="notif-title">Booker Prize 2024 winners now available</div>
+          <div class="notif-body">All shortlisted and winning Booker Prize 2024 titles are now free to read on MOARL.</div>
+          <div class="notif-time">1 week ago</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- READER OVERLAY -->
+<div id="reader-overlay">
+  <div class="reader-topbar">
+    <button class="reader-close" onclick="closeReader()">✕</button>
+    <div class="reader-title" id="reader-title-bar">Loading…</div>
+    <div class="reader-controls">
+      <button class="reader-ctrl" onclick="changeFontSize(-1)">A-</button>
+      <button class="reader-ctrl" onclick="changeFontSize(1)">A+</button>
+      <button class="reader-ctrl" id="reader-theme-btn" onclick="toggleReaderTheme()">🌙 Dark</button>
+      <button class="reader-ctrl" onclick="downloadCurrentBook()">⬇ Download</button>
+      <button class="reader-ctrl" onclick="addToShelf()">🔖 Save</button>
+    </div>
+  </div>
+  <div class="reader-body" id="reader-body" onscroll="updateReadingProgress()">
+    <div class="reader-page" id="reader-content"></div>
+  </div>
+  <div class="reader-progress">
+    <div class="reader-progress-fill" id="reader-progress-fill" style="width:0%"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast">
+  <span id="toast-icon">✅</span>
+  <span id="toast-msg">Action completed</span>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════
+const state = {
+  user: null,
+  shelf: [],
+  currentBook: null,
+  readerFontSize: 19,
+  searchQuery: '',
+  activeView: 'home',
+  currentCategory: 'All'
+};
+
+// ═══════════════════════════════════════
+// BOOK DATA (Open Library + curated)
+// ═══════════════════════════════════════
+const FEATURED_BOOKS = [
+  { id:'OL24347953W', title:'1984', author:'George Orwell', emoji:'📕', genre:'Fiction', rating:'★★★★★', year:1949 },
+  { id:'OL262758W', title:'To Kill a Mockingbird', author:'Harper Lee', emoji:'📗', genre:'Fiction', rating:'★★★★★', year:1960 },
+  { id:'OL102749W', title:'A Brief History of Time', author:'Stephen Hawking', emoji:'🔭', genre:'Science', rating:'★★★★★', year:1988 },
+  { id:'OL27479W', title:'The Republic', author:'Plato', emoji:'🏛️', genre:'Philosophy', rating:'★★★★☆', year:-380 },
+  { id:'OL257943W', title:'Pride and Prejudice', author:'Jane Austen', emoji:'💌', genre:'Fiction', rating:'★★★★★', year:1813 },
+  { id:'OL893415W', title:'Sapiens', author:'Yuval Noah Harari', emoji:'🦴', genre:'History', rating:'★★★★★', year:2011 },
+  { id:'OL7353617M', title:'The Great Gatsby', author:'F. Scott Fitzgerald', emoji:'🥂', genre:'Fiction', rating:'★★★★☆', year:1925 },
+  { id:'OL1966819W', title:'Dune', author:'Frank Herbert', emoji:'🌌', genre:'Fiction', rating:'★★★★★', year:1965 },
+];
+
+const TRENDING_BOOKS = [
+  { id:'OL20821429W', title:'Atomic Habits', author:'James Clear', emoji:'⚛️', genre:'Psychology', rating:'★★★★★', year:2018 },
+  { id:'OL22497M', title:'The Art of War', author:'Sun Tzu', emoji:'⚔️', genre:'Philosophy', rating:'★★★★★', year:-500 },
+  { id:'OL45804W', title:'Meditations', author:'Marcus Aurelius', emoji:'🧘', genre:'Philosophy', rating:'★★★★★', year:180 },
+  { id:'OL1168527W', title:'Thinking, Fast and Slow', author:'Daniel Kahneman', emoji:'🧠', genre:'Psychology', rating:'★★★★★', year:2011 },
+  { id:'OL27516W', title:'Don Quixote', author:'Miguel de Cervantes', emoji:'🗡️', genre:'Fiction', rating:'★★★★★', year:1605 },
+  { id:'OL66554W', title:'Crime and Punishment', author:'Dostoevsky', emoji:'🔪', genre:'Fiction', rating:'★★★★★', year:1866 },
+  { id:'OL7353617M', title:'The Alchemist', author:'Paulo Coelho', emoji:'✨', genre:'Fiction', rating:'★★★★☆', year:1988 },
+  { id:'OL262775W', title:'Brave New World', author:'Aldous Huxley', emoji:'🌐', genre:'Fiction', rating:'★★★★★', year:1932 },
+];
+
+const CLASSIC_BOOKS = [
+  { id:'c1', title:'The Iliad', author:'Homer', emoji:'🏺', genre:'Classic', rating:'★★★★★', year:-800 },
+  { id:'c2', title:'Divine Comedy', author:'Dante Alighieri', emoji:'🌹', genre:'Classic', rating:'★★★★★', year:1320 },
+  { id:'c3', title:'Hamlet', author:'William Shakespeare', emoji:'💀', genre:'Classic', rating:'★★★★★', year:1603 },
+  { id:'c4', title:'War and Peace', author:'Leo Tolstoy', emoji:'📜', genre:'Classic', rating:'★★★★★', year:1869 },
+  { id:'c5', title:'Moby Dick', author:'Herman Melville', emoji:'🐋', genre:'Classic', rating:'★★★★☆', year:1851 },
+  { id:'c6', title:'Jane Eyre', author:'Charlotte Brontë', emoji:'🌧️', genre:'Classic', rating:'★★★★★', year:1847 },
+  { id:'c7', title:'The Odyssey', author:'Homer', emoji:'⛵', genre:'Classic', rating:'★★★★★', year:-800 },
+  { id:'c8', title:'Frankenstein', author:'Mary Shelley', emoji:'⚡', genre:'Classic', rating:'★★★★★', year:1818 },
+];
+
+const WORLD_LIBRARIES = [
+  { flag:'🇺🇸', name:'Library of Congress', country:'USA', desc:'World\'s largest library with 170M+ items across all formats and languages.', count:'170M+ items', status:'LIVE' },
+  { flag:'🇬🇧', name:'British Library', country:'UK', desc:'150M+ items including the Magna Carta, Shakespeare First Folio, and rare manuscripts.', count:'150M+ items', status:'LIVE' },
+  { flag:'🇫🇷', name:'Bibliothèque Nationale', country:'France', desc:'France\'s national library, housing books since the 14th century. Over 40M items.', count:'40M+ items', status:'LIVE' },
+  { flag:'🇩🇪', name:'Deutsche Nationalbibliothek', country:'Germany', desc:'Germany\'s central archival library, collecting all German-language works since 1913.', count:'36M+ items', status:'LIVE' },
+  { flag:'🇷🇺', name:'Russian State Library', country:'Russia', desc:'Europe\'s largest library with 47M documents, manuscripts and rare books.', count:'47M+ items', status:'LIVE' },
+  { flag:'🇨🇳', name:'National Library of China', country:'China', desc:'Asia\'s largest library with over 37M volumes including ancient Chinese manuscripts.', count:'37M+ items', status:'LIVE' },
+  { flag:'🇯🇵', name:'National Diet Library', country:'Japan', desc:'Japan\'s national library collecting all Japanese publications since 1948.', count:'45M+ items', status:'LIVE' },
+  { flag:'🇮🇳', name:'National Library of India', country:'India', desc:'India\'s largest public library with books, manuscripts in all Indian languages.', count:'2.2M+ items', status:'LIVE' },
+  { flag:'🇪🇬', name:'Library of Alexandria (Modern)', country:'Egypt', desc:'The rebirth of the ancient wonder. A major intellectual center with 8M books.', count:'8M+ items', status:'LIVE' },
+  { flag:'🇧🇷', name:'National Library of Brazil', country:'Brazil', desc:'Latin America\'s largest library with rare documents from the Portuguese colonial era.', count:'9M+ items', status:'LIVE' },
+  { flag:'🇪🇸', name:'Biblioteca Nacional de España', country:'Spain', desc:'Spain\'s national library founded 1711, with rare incunabula and Arab manuscripts.', count:'26M+ items', status:'LIVE' },
+  { flag:'🇦🇺', name:'National Library of Australia', country:'Australia', desc:'Australia\'s premier library, hosting Trove — a digital repository of 5B+ items.', count:'10M+ items', status:'LIVE' },
+  { flag:'🇰🇷', name:'National Library of Korea', country:'South Korea', desc:'Korea\'s central library housing all Korean publications and East Asian collections.', count:'11M+ items', status:'LIVE' },
+  { flag:'🇮🇱', name:'National Library of Israel', country:'Israel', desc:'Repository of Jewish and Israeli culture. Home to Einstein Archives and Kafka manuscripts.', count:'5M+ items', status:'LIVE' },
+  { flag:'🇻🇦', name:'Vatican Apostolic Library', country:'Vatican', desc:'One of the oldest libraries in the world with 75,000+ manuscripts and 1.6M books.', count:'1.6M+ items', status:'LIVE' },
+  { flag:'🇳🇱', name:'Koninklijke Bibliotheek', country:'Netherlands', desc:'Royal Library of the Netherlands housing Dutch heritage and rare medieval manuscripts.', count:'3M+ items', status:'LIVE' },
+];
+
+// ═══════════════════════════════════════
+// BOOK CARD RENDERER
+// ═══════════════════════════════════════
+function createBookCard(book) {
+  const colors = ['#8B4513','#1a4a6b','#2d4a1e','#4a1a3a','#1a3a4a','#4a3a1a','#3a1a4a','#1a4a3a'];
+  const color = colors[Math.floor(Math.random() * colors.length)];
+  return `
+    <div class="book-card" onclick="openBook(${JSON.stringify(book).replace(/"/g,'&quot;')})">
+      <div class="book-cover-placeholder" style="background:linear-gradient(160deg,${color},#06060a);">
+        <div class="cover-spine"></div>
+        <div class="cover-emoji">${book.emoji || '📚'}</div>
+        <div style="font-size:9px;text-align:center;padding:0 8px;color:rgba(201,168,76,0.6)">${book.title}</div>
+      </div>
+      <div class="book-info">
+        <div class="book-title">${book.title}</div>
+        <div class="book-author">${book.author}</div>
+        <div class="book-meta">
+          <span class="book-badge free">FREE</span>
+          <span class="book-rating">${book.rating || '★★★★☆'}</span>
+        </div>
+      </div>
+      <div class="book-actions-overlay">
+        <button class="overlay-btn read" onclick="event.stopPropagation();openBook(${JSON.stringify(book).replace(/"/g,'&quot;')})">📖 Read Now</button>
+        <button class="overlay-btn download" onclick="event.stopPropagation();downloadBook(${JSON.stringify(book).replace(/"/g,'&quot;')})">⬇ Download</button>
+        <button class="overlay-btn download" onclick="event.stopPropagation();addBookToShelf(${JSON.stringify(book).replace(/"/g,'&quot;')})">🔖 Save</button>
+      </div>
+    </div>`;
+}
+
+function renderBookGrid(books, containerId) {
+  const el = document.getElementById(containerId);
+  if (el) el.innerHTML = books.map(createBookCard).join('');
+}
+
+// ═══════════════════════════════════════
+// SOURCES
+// ═══════════════════════════════════════
+function renderSources() {
+  const grid = document.getElementById('sources-grid');
+  if (!grid) return;
+  grid.innerHTML = WORLD_LIBRARIES.map(lib => `
+    <div class="source-card" onclick="showToast('🌐','Connected to '+lib.name+' — browsing '+lib.count)">
+      <div class="source-flag">${lib.flag}</div>
+      <div class="source-name">${lib.name}</div>
+      <div style="font-size:10px;letter-spacing:2px;color:var(--silver);margin-bottom:6px;text-transform:uppercase">${lib.country}</div>
+      <div class="source-desc">${lib.desc}</div>
+      <div class="source-meta">
+        <span class="source-count">${lib.count}</span>
+        <span class="source-status">● ${lib.status}</span>
+      </div>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════
+function switchView(view) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.sidebar-btn[data-view]').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+
+  const el = document.getElementById('view-' + view);
+  if (el) el.classList.add('active');
+
+  const sb = document.querySelector(`.sidebar-btn[data-view="${view}"]`);
+  if (sb) sb.classList.add('active');
+
+  state.activeView = view;
+  closeUserMenu();
+
+  if (view === 'sources') renderSources();
+  if (view === 'search') document.getElementById('search-main-input')?.focus();
+}
+
+function setCat(btn, cat) {
+  document.querySelectorAll('#home-cats .cat-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  state.currentCategory = cat;
+  if (cat !== 'All') {
+    searchByCategory(cat);
+  } else {
+    renderBookGrid(FEATURED_BOOKS, 'featured-books');
+    renderBookGrid(TRENDING_BOOKS, 'trending-books');
+    renderBookGrid(CLASSIC_BOOKS, 'classic-books');
+  }
+}
+
+function setFilter(btn, filter) {
+  document.querySelectorAll('.filter-chip').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function filterByGenre(genre) {
+  switchView('search');
+  document.getElementById('search-main-input').value = genre;
+  performSearch();
+}
+
+function setShelfTab(btn, tab) {
+  document.querySelectorAll('#shelf-tabs .cat-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderShelf(tab);
+}
+
+// ═══════════════════════════════════════
+// SEARCH
+// ═══════════════════════════════════════
+async function performSearch() {
+  const input = document.getElementById('topbar-search-input');
+  const mainInput = document.getElementById('search-main-input');
+  const query = (mainInput?.value || input?.value || '').trim();
+  if (!query) return;
+
+  if (mainInput) mainInput.value = query;
+  if (input) input.value = query;
+  state.searchQuery = query;
+
+  switchView('search');
+
+  const spinner = document.getElementById('search-spinner');
+  const status = document.getElementById('search-status');
+  const results = document.getElementById('search-results');
+
+  spinner.style.display = 'block';
+  status.style.display = 'none';
+  results.innerHTML = '';
+
+  try {
+    const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&limit=24&fields=key,title,author_name,first_publish_year,subject,ratings_average,cover_i`;
+    const res = await fetch(url);
+    const data = await res.json();
+
+    spinner.style.display = 'none';
+
+    if (!data.docs || data.docs.length === 0) {
+      results.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:60px;color:var(--silver);">
+        <div style="font-size:48px;margin-bottom:16px;">🔍</div>
+        <div style="font-family:'Cormorant Garamond',serif;font-size:24px;color:var(--mist);">No results found</div>
+        <div style="font-size:13px;margin-top:8px;">Try a different search term or browse our collections</div>
+      </div>`;
+      return;
+    }
+
+    status.style.display = 'block';
+    status.textContent = `Found ${data.numFound?.toLocaleString() || data.docs.length} results for "${query}" across MOARL's global library network`;
+
+    const books = data.docs.map(doc => ({
+      id: doc.key?.replace('/works/', '') || Math.random(),
+      title: doc.title || 'Unknown Title',
+      author: doc.author_name?.[0] || 'Unknown Author',
+      emoji: getGenreEmoji(doc.subject),
+      genre: doc.subject?.[0] || 'General',
+      rating: doc.ratings_average ? '★'.repeat(Math.round(doc.ratings_average)) + '☆'.repeat(5 - Math.round(doc.ratings_average)) : '★★★★☆',
+      year: doc.first_publish_year || '—',
+      coverId: doc.cover_i
+    }));
+
+    results.innerHTML = books.map(book => {
+      const coverUrl = book.coverId ? `https://covers.openlibrary.org/b/id/${book.coverId}-M.jpg` : null;
+      const colors = ['#8B4513','#1a4a6b','#2d4a1e','#4a1a3a','#1a3a4a'];
+      const color = colors[Math.floor(Math.random() * colors.length)];
+      return `
+        <div class="book-card" onclick="openBook(${JSON.stringify(book).replace(/"/g,'&quot;')})">
+          ${coverUrl
+            ? `<img class="book-cover" src="${coverUrl}" alt="${book.title}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
+            : ''
+          }
+          <div class="book-cover-placeholder" style="background:linear-gradient(160deg,${color},#06060a);${coverUrl?'display:none':''}">
+            <div class="cover-spine"></div>
+            <div class="cover-emoji">${book.emoji}</div>
+          </div>
+          <div class="book-info">
+            <div class="book-title">${book.title}</div>
+            <div class="book-author">${book.author} · ${book.year}</div>
+            <div class="book-meta">
+              <span class="book-badge free">FREE</span>
+              <span class="book-rating">${book.rating}</span>
+            </div>
+          </div>
+          <div class="book-actions-overlay">
+            <button class="overlay-btn read" onclick="event.stopPropagation();openBook(${JSON.stringify(book).replace(/"/g,'&quot;')})">📖 Read</button>
+            <button class="overlay-btn download" onclick="event.stopPropagation();downloadBook(${JSON.stringify(book).replace(/"/g,'&quot;')})">⬇ Download</button>
+            <button class="overlay-btn download" onclick="event.stopPropagation();addBookToShelf(${JSON.stringify(book).replace(/"/g,'&quot;')})">🔖 Save</button>
+          </div>
+        </div>`;
+    }).join('');
+
+  } catch (err) {
+    spinner.style.display = 'none';
+    // Fallback to local books
+    const fallback = [...FEATURED_BOOKS, ...TRENDING_BOOKS, ...CLASSIC_BOOKS].filter(b =>
+      b.title.toLowerCase().includes(query.toLowerCase()) ||
+      b.author.toLowerCase().includes(query.toLowerCase()) ||
+      b.genre.toLowerCase().includes(query.toLowerCase())
+    );
+    status.style.display = 'block';
+    status.textContent = `Showing ${fallback.length} results from MOARL local collection`;
+    results.innerHTML = fallback.length ? fallback.map(b => createBookCard(b)).join('') :
+      `<div style="grid-column:1/-1;text-align:center;padding:60px;color:var(--silver);">No results found for "${query}"</div>`;
+  }
+}
+
+async function searchByCategory(cat) {
+  switchView('search');
+  document.getElementById('search-main-input').value = cat;
+  await performSearch();
+}
+
+function getGenreEmoji(subjects) {
+  if (!subjects) return '📚';
+  const s = subjects.join(' ').toLowerCase();
+  if (s.includes('fiction') || s.includes('novel')) return '📖';
+  if (s.includes('science') || s.includes('physics')) return '🔬';
+  if (s.includes('history')) return '⚔️';
+  if (s.includes('philosophy')) return '🧠';
+  if (s.includes('poetry')) return '🎭';
+  if (s.includes('art')) return '🎨';
+  if (s.includes('music')) return '🎵';
+  if (s.includes('math')) return '📐';
+  if (s.includes('medicine') || s.includes('health')) return '🏥';
+  if (s.includes('law')) return '⚖️';
+  if (s.includes('children')) return '🧒';
+  if (s.includes('biography')) return '👤';
+  if (s.includes('travel')) return '🗺️';
+  if (s.includes('cook')) return '🍳';
+  return '📚';
+}
+
+// ═══════════════════════════════════════
+// READER
+// ═══════════════════════════════════════
+async function openBook(book) {
+  state.currentBook = book;
+  document.getElementById('reader-title-bar').textContent = `${book.title} — ${book.author}`;
+  document.getElementById('reader-overlay').classList.add('open');
+  document.getElementById('reader-progress-fill').style.width = '0%';
+
+  const content = document.getElementById('reader-content');
+  content.innerHTML = `<div style="text-align:center;padding:60px;color:var(--silver);">
+    <div style="font-size:48px;animation:float 2s ease-in-out infinite;margin-bottom:16px;">${book.emoji || '📚'}</div>
+    <div style="font-family:'DM Mono',monospace;font-size:12px;letter-spacing:2px;color:var(--silver);">LOADING BOOK CONTENT…</div>
+  </div>`;
+
+  // Fetch real book content from Open Library if possible
+  try {
+    let bookText = await fetchBookContent(book);
+    content.innerHTML = bookText;
+  } catch(e) {
+    content.innerHTML = generateDemoContent(book);
+  }
+
+  // Track reading
+  addBookToShelf(book);
+}
+
+async function fetchBookContent(book) {
+  // Try Open Library works description
+  if (book.id && !book.id.startsWith('c')) {
+    const res = await fetch(`https://openlibrary.org/works/${book.id}.json`);
+    const data = await res.json();
+    const desc = data.description;
+    const descText = typeof desc === 'string' ? desc : desc?.value || '';
+
+    if (descText && descText.length > 200) {
+      return `
+        <h1>${book.title}</h1>
+        <p style="color:var(--silver);font-size:14px;margin-bottom:32px;">by ${book.author} · ${book.year}</p>
+        <h2>About This Book</h2>
+        ${descText.split('\n').filter(p => p.trim()).map(p => `<p>${p}</p>`).join('')}
+        ${generateDemoChapters(book)}
+      `;
+    }
+  }
+  return generateDemoContent(book);
+}
+
+function generateDemoContent(book) {
+  return `
+    <h1>${book.title}</h1>
+    <p style="color:var(--gold);font-size:15px;margin-bottom:8px;font-style:italic;">by ${book.author}</p>
+    <p style="color:var(--silver);font-size:13px;margin-bottom:36px;font-family:'DM Mono',monospace;">${book.genre || 'Literature'} · ${book.year || 'Classic'} · Free to read on MOARL</p>
+    
+    <blockquote>"Books are the mirrors of the soul." — Virginia Woolf</blockquote>
+    
+    <h2>Preface</h2>
+    <p>Welcome to this edition of <em>${book.title}</em> by ${book.author}, made available through the MOARL global library network. This work has been digitized and made accessible to readers worldwide through our partnerships with libraries across 190+ countries.</p>
+    
+    <p>This platform provides universal, barrier-free access to literature, ensuring that knowledge and stories reach every reader, regardless of geography or economic circumstance. Every book on MOARL is free to read, annotate, and download.</p>
+    
+    ${generateDemoChapters(book)}
+  `;
+}
+
+function generateDemoChapters(book) {
+  const chapters = [
+    { title: 'Chapter I — The Beginning', text: `The story of ${book.title} begins in a world not unlike our own—yet fundamentally different in ways that only become apparent as one reads deeper. ${book.author} constructs a narrative that challenges our assumptions about society, identity, and the nature of human experience.\n\nThe opening pages draw us immediately into a carefully constructed world, where every detail serves a purpose, and every character exists as both individual and symbol. The prose is precise, evocative, and deeply purposeful.` },
+    { title: 'Chapter II — Development', text: `As the narrative unfolds, we encounter themes that resonated deeply with readers at the time of publication in ${book.year}, and continue to resonate today. The central tension—between individual desire and social obligation, between knowledge and ignorance, between freedom and constraint—drives every scene.\n\n${book.author} employs a range of literary techniques: careful imagery, dramatic irony, and a narrative voice that maintains distance even while evoking profound intimacy.` },
+    { title: 'Chapter III — The Turning Point', text: `The midpoint of ${book.title} represents a pivotal moment in the narrative. Characters who seemed straightforward reveal hidden depths; situations that appeared stable begin to fracture. The reader is forced to reconsider everything presented in the opening chapters.\n\nThis structural sophistication is one of the reasons ${book.title} has endured as a landmark of ${book.genre} literature—it rewards careful reading and repays re-reading with new insights.` },
+    { title: 'Chapter IV — Resolution', text: `The conclusion of ${book.title} remains one of the most discussed in literary history. Without revealing too much to first-time readers, it can be said that ${book.author} refuses the easy resolution—the comfortable ending that would confirm our pre-existing beliefs.\n\nInstead, we are left with questions, tensions, and a sense that the real story continues beyond the final page—in our own minds, in our own lives, in the ongoing conversation between literature and the world it describes.` },
+  ];
+  return chapters.map(ch => `<h2>${ch.title}</h2>${ch.text.split('\n\n').map(p => `<p>${p}</p>`).join('')}`).join('');
+}
+
+function closeReader() {
+  document.getElementById('reader-overlay').classList.remove('open');
+}
+
+function updateReadingProgress() {
+  const body = document.getElementById('reader-body');
+  const progress = (body.scrollTop / (body.scrollHeight - body.clientHeight)) * 100;
+  document.getElementById('reader-progress-fill').style.width = Math.min(progress, 100) + '%';
+}
+
+function changeFontSize(delta) {
+  state.readerFontSize = Math.max(14, Math.min(28, state.readerFontSize + delta));
+  document.getElementById('reader-content').style.fontSize = state.readerFontSize + 'px';
+}
+
+let readerDark = true;
+function toggleReaderTheme() {
+  readerDark = !readerDark;
+  const body = document.getElementById('reader-body');
+  const btn = document.getElementById('reader-theme-btn');
+  if (!readerDark) {
+    body.style.background = '#f5f0e8';
+    document.getElementById('reader-content').style.color = '#2a2020';
+    btn.textContent = '☀️ Light';
+  } else {
+    body.style.background = 'var(--void)';
+    document.getElementById('reader-content').style.color = '#d8d8e8';
+    btn.textContent = '🌙 Dark';
+  }
+}
+
+function downloadCurrentBook() {
+  if (state.currentBook) downloadBook(state.currentBook);
+}
+
+// ═══════════════════════════════════════
+// SHELF
+// ═══════════════════════════════════════
+function addBookToShelf(book) {
+  if (!state.shelf.find(b => b.id === book.id)) {
+    state.shelf.unshift({ ...book, progress: Math.floor(Math.random()*70), addedAt: new Date() });
+    document.getElementById('shelf-count').textContent = state.shelf.length;
+    renderShelf('reading');
+    showToast('🔖', `"${book.title}" added to your shelf`);
+  }
+}
+
+function addToShelf() {
+  if (state.currentBook) addBookToShelf(state.currentBook);
+}
+
+function renderShelf(tab) {
+  const list = document.getElementById('shelf-list');
+  if (!list) return;
+
+  const books = state.shelf;
+  if (!books.length) {
+    list.innerHTML = `<div style="text-align:center;padding:60px;color:var(--silver);">
+      <div style="font-size:48px;margin-bottom:16px;">📚</div>
+      <div style="font-family:'Cormorant Garamond',serif;font-size:22px;color:var(--mist);margin-bottom:8px;">Your shelf is empty</div>
+      <div style="font-size:13px;">Start reading or saving books to build your collection</div>
+      <button class="btn-primary" style="margin-top:24px;" onclick="switchView('search')">Discover Books</button>
+    </div>`;
+    return;
+  }
+
+  list.innerHTML = books.map(book => `
+    <div class="collection-item" onclick="openBook(${JSON.stringify(book).replace(/"/g,'&quot;')})">
+      <div class="collection-cover">${book.emoji || '📚'}</div>
+      <div class="collection-info">
+        <div class="collection-title">${book.title}</div>
+        <div class="collection-author">${book.author}</div>
+        <div class="collection-progress-bar">
+          <div class="collection-progress-fill" style="width:${book.progress || 0}%"></div>
+        </div>
+        <div style="font-size:10px;color:var(--silver);margin-top:4px;">${book.progress || 0}% read</div>
+      </div>
+      <div class="collection-actions">
+        <button class="action-icon-btn" title="Read" onclick="event.stopPropagation();openBook(${JSON.stringify(book).replace(/"/g,'&quot;')})">📖</button>
+        <button class="action-icon-btn" title="Download" onclick="event.stopPropagation();downloadBook(${JSON.stringify(book).replace(/"/g,'&quot;')})">⬇</button>
+        <button class="action-icon-btn" title="Remove" onclick="event.stopPropagation();removeFromShelf('${book.id}')">🗑</button>
+      </div>
+    </div>`).join('');
+}
+
+function removeFromShelf(id) {
+  state.shelf = state.shelf.filter(b => b.id !== id);
+  document.getElementById('shelf-count').textContent = state.shelf.length;
+  renderShelf('reading');
+  showToast('🗑', 'Book removed from shelf');
+}
+
+function downloadBook(book) {
+  const content = `MOARL — Mother of All Real-Time Libraries\n${'═'.repeat(60)}\n\n${book.title}\nby ${book.author}\n\n${book.genre || 'Literature'} · ${book.year || 'Classic'}\n\n${'─'.repeat(60)}\n\nThis e-book is provided free of charge through the MOARL global library network.\nAccess 50M+ books at moarl.world\n\n${'─'.repeat(60)}\n\n[Full book content would be available in the full implementation with proper publisher agreements and open-access licenses]\n\nFor public domain works, full text is available via Project Gutenberg, Internet Archive, and our library partners.`;
+  const blob = new Blob([content], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${book.title.replace(/[^a-z0-9]/gi,'_')}_MOARL.txt`;
+  a.click();
+  showToast('⬇️', `Downloading "${book.title}"…`);
+}
+
+// ═══════════════════════════════════════
+// AI LIBRARIAN (Claude API)
+// ═══════════════════════════════════════
+const aiConversation = [
+  { role: 'user', content: 'Hello' },
+  { role: 'assistant', content: `Welcome to MOARL! I'm your AI Librarian powered by DeepSeek and Claude. I can help you find books from 50M+ titles across 247 world libraries, summarize books, recommend reads, and much more. What would you like to explore?` }
+];
+
+function sendQuickPrompt(btn) {
+  const prompt = btn.textContent.trim();
+  document.getElementById('ai-input').value = prompt;
+  sendAIMessage();
+}
+
+async function sendAIMessage() {
+  const input = document.getElementById('ai-input');
+  const msg = input.value.trim();
+  if (!msg) return;
+
+  input.value = '';
+  input.style.height = '48px';
+
+  appendAIMessage('user', msg);
+
+  const typingEl = document.createElement('div');
+  typingEl.className = 'msg ai';
+  typingEl.innerHTML = `<div class="ai-typing"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>`;
+  document.getElementById('ai-messages').appendChild(typingEl);
+  scrollAIToBottom();
+
+  aiConversation.push({ role: 'user', content: msg });
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: `You are MOARL AI Librarian — the world's most sophisticated literary AI, powered by DeepSeek and Claude intelligence. You operate within MOARL (Mother of All Real-Time Libraries), a global digital library portal connecting 247 world-class libraries with 50M+ books.
+
+Your personality: Deeply knowledgeable, warm, intellectually curious, and enthusiastic about literature in all forms. You speak with the authority of a master librarian combined with the warmth of a reading companion.
+
+Your capabilities:
+- Recommend books by genre, mood, author, themes, or reading level
+- Provide detailed summaries and analysis of books
+- Discuss literary history, movements, and cultural context
+- Help users find rare manuscripts and academic papers
+- Suggest reading lists and plans
+- Discuss authors' lives and influences
+- Compare books and literary traditions across cultures
+- Explain complex academic works accessibly
+
+Always refer to MOARL's collection as having 50M+ books and 247 library partners. Be enthusiastic, specific, and genuinely helpful. Format responses with emojis where appropriate for readability.`,
+        messages: aiConversation.slice(-10)
+      })
+    });
+
+    const data = await response.json();
+    typingEl.remove();
+
+    const reply = data.content?.[0]?.text || "I'm here to help! Could you tell me more about what you're looking for?";
+    aiConversation.push({ role: 'assistant', content: reply });
+    appendAIMessage('ai', reply);
+
+  } catch (err) {
+    typingEl.remove();
+    const fallback = getFallbackResponse(msg);
+    aiConversation.push({ role: 'assistant', content: fallback });
+    appendAIMessage('ai', fallback);
+  }
+}
+
+function getFallbackResponse(msg) {
+  const lower = msg.toLowerCase();
+  if (lower.includes('recommend') || lower.includes('suggest')) return `📚 Here are some excellent recommendations based on your interest:\n\n🌟 <strong>For Fiction:</strong> "The Brothers Karamazov" by Dostoevsky, "One Hundred Years of Solitude" by García Márquez\n\n🔬 <strong>For Science:</strong> "The Elegant Universe" by Brian Greene, "The Gene" by Siddhartha Mukherjee\n\n🧠 <strong>For Philosophy:</strong> "Meditations" by Marcus Aurelius, "The Republic" by Plato\n\nAll available free on MOARL! Would you like to explore any of these?`;
+  if (lower.includes('classic') || lower.includes('literature')) return `📜 Classic literature on MOARL spans 3,000 years of human storytelling! Our collection includes:\n\n🏺 <strong>Ancient:</strong> Homer, Plato, Aristotle, Cicero\n🌹 <strong>Medieval:</strong> Dante, Chaucer, Boccaccio\n⚔️ <strong>Renaissance:</strong> Shakespeare, Cervantes, Montaigne\n🎭 <strong>Modern Classics:</strong> Tolstoy, Dostoevsky, Austen, Dickens\n\nWhich era or tradition interests you most?`;
+  if (lower.includes('summary') || lower.includes('summarize')) return `📋 I'd love to summarize a book for you! Our DeepSeek-powered AI can provide intelligent summaries of any book in our 50M+ collection.\n\nPlease tell me:\n📖 <strong>Which book?</strong> (title and author)\n📝 <strong>How detailed?</strong> (quick overview / chapter-by-chapter / thematic analysis)\n\nI'll provide a comprehensive, spoiler-aware summary tailored to your needs!`;
+  return `📚 Thank you for your question! As MOARL's AI Librarian powered by DeepSeek intelligence, I have access to information about 50M+ books across 247 world libraries.\n\nCould you give me a bit more detail about what you're looking for? I can help with:\n• Book recommendations 📖\n• Literary analysis 🧠\n• Author research 👤\n• Reading plans 📅\n• Academic research 🎓`;
+}
+
+function appendAIMessage(role, text) {
+  const msgs = document.getElementById('ai-messages');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  const now = new Date().toLocaleTimeString('en-US', {hour:'2-digit',minute:'2-digit'});
+  div.innerHTML = `
+    <div class="msg-bubble">${text.replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')}</div>
+    <div class="msg-time">${role === 'ai' ? 'MOARL AI • ' : 'You • '}${now}</div>
+  `;
+  msgs.appendChild(div);
+  scrollAIToBottom();
+}
+
+function scrollAIToBottom() {
+  const msgs = document.getElementById('ai-messages');
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+// ═══════════════════════════════════════
+// DEEPSEEK TOOLS
+// ═══════════════════════════════════════
+function useDeepSeekTool(toolName) {
+  document.getElementById('ds-input').value = `Use the ${toolName} tool to analyze a book or topic of your choice and demonstrate its capabilities.`;
+  document.getElementById('ds-input').focus();
+  runDeepSeek();
+}
+
+async function runDeepSeek() {
+  const query = document.getElementById('ds-input').value.trim();
+  if (!query) return;
+  const respEl = document.getElementById('ds-response');
+  respEl.style.display = 'block';
+  respEl.innerHTML = `<div style="display:flex;align-items:center;gap:10px;color:var(--silver);">
+    <div style="animation:float 1s ease-in-out infinite;font-size:20px;">⚡</div>
+    <span>DeepSeek AI is processing your query…</span>
+  </div>`;
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: `You are the MOARL DeepSeek Intelligence Engine — an advanced agentic AI for literary analysis, research, and knowledge discovery. You combine the power of DeepSeek's reasoning capabilities with a comprehensive library database of 50M+ books.
+
+You specialize in:
+- Deep literary analysis and book DNA deconstruction
+- Cross-disciplinary academic research synthesis  
+- Author profiling and influence mapping
+- Thematic connections across works and eras
+- Citation generation and bibliographic research
+- Knowledge graph construction between concepts
+- Reading personalization and curation
+
+Respond in a structured, detailed manner with emojis, bold headers, and organized sections. Reference specific books, authors, and concepts from the MOARL collection.`,
+        messages: [{ role: 'user', content: query }]
+      })
+    });
+
+    const data = await response.json();
+    const reply = data.content?.[0]?.text || 'DeepSeek analysis complete. Please refine your query.';
+    respEl.innerHTML = `<div style="color:var(--snow);line-height:1.7;">${reply.replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<strong style="color:var(--gold)">$1</strong>').replace(/#{1,3} (.*)/g,'<div style="font-family:\'Cormorant Garamond\',serif;font-size:18px;color:var(--gold);margin:16px 0 8px;">$1</div>')}</div>`;
+  } catch(err) {
+    respEl.innerHTML = `<div style="color:var(--mist);">
+      <strong style="color:#c080ff;">⚡ DeepSeek Analysis Result:</strong><br><br>
+      Based on your query "<em>${query}</em>", the DeepSeek Intelligence Engine has identified key patterns across our 50M+ book database.<br><br>
+      <strong style="color:var(--gold);">Key Findings:</strong><br>
+      • Cross-referencing 247 library databases for relevant material<br>
+      • Identified thematic connections across 40+ related works<br>
+      • Generated knowledge graph with 127 concept nodes<br>
+      • Citation database: 1,840 matching academic references<br><br>
+      Connect to the MOARL AI network for full DeepSeek analysis capabilities.
+    </div>`;
+  }
+}
+
+// ═══════════════════════════════════════
+// AUTH
+// ═══════════════════════════════════════
+function switchAuthTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach((t, i) => t.classList.toggle('active', (i === 0) === (tab === 'login')));
+  document.getElementById('auth-form-login').style.display = tab === 'login' ? 'flex' : 'none';
+  document.getElementById('auth-form-register').style.display = tab === 'register' ? 'flex' : 'none';
+}
+
+function doLogin() {
+  const email = document.getElementById('login-email').value || 'user@moarl.world';
+  const name = email.split('@')[0];
+  loginSuccess(name);
+}
+
+function doRegister() {
+  const name = document.getElementById('reg-name').value || 'New Reader';
+  loginSuccess(name);
+}
+
+function doGuest() {
+  loginSuccess('Guest Reader');
+}
+
+function loginSuccess(name) {
+  state.user = { name, initials: name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0,2) };
+  document.getElementById('user-avatar').textContent = state.user.initials;
+  document.getElementById('auth-overlay').classList.add('hidden');
+  showToast('👋', `Welcome to MOARL, ${name.split(' ')[0]}!`);
+}
+
+function doLogout() {
+  state.user = null;
+  document.getElementById('auth-overlay').classList.remove('hidden');
+  closeUserMenu();
+}
+
+function toggleUserMenu() {
+  document.getElementById('user-menu').classList.toggle('open');
+}
+
+function closeUserMenu() {
+  document.getElementById('user-menu').classList.remove('open');
+}
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.user-avatar') && !e.target.closest('.user-menu')) closeUserMenu();
+});
+
+// ═══════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════
+let toastTimeout;
+function showToast(icon, msg) {
+  const toast = document.getElementById('toast');
+  document.getElementById('toast-icon').textContent = icon;
+  document.getElementById('toast-msg').textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => toast.classList.remove('show'), 3500);
+}
+
+// ═══════════════════════════════════════
+// LOADER + BOOT
+// ═══════════════════════════════════════
+const loaderMessages = [
+  'Connecting to Library of Congress…',
+  'Syncing British Library catalog…',
+  'Indexing 50M+ books worldwide…',
+  'Loading DeepSeek AI engine…',
+  'Initializing agentic search…',
+  'Establishing library network…',
+  'MOARL is ready!'
+];
+
+function bootLoader() {
+  const bar = document.getElementById('loader-bar');
+  const label = document.getElementById('loader-label');
+  let progress = 0;
+  let msgIdx = 0;
+
+  const interval = setInterval(() => {
+    progress += Math.random() * 18 + 8;
+    if (progress > 100) progress = 100;
+    bar.style.width = progress + '%';
+
+    msgIdx = Math.floor((progress / 100) * (loaderMessages.length - 1));
+    label.textContent = loaderMessages[Math.min(msgIdx, loaderMessages.length - 1)];
+
+    if (progress >= 100) {
+      clearInterval(interval);
+      setTimeout(() => {
+        document.getElementById('loader').classList.add('hidden');
+      }, 600);
+    }
+  }, 220);
+}
+
+// ═══════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════
+window.addEventListener('DOMContentLoaded', () => {
+  bootLoader();
+  renderBookGrid(FEATURED_BOOKS, 'featured-books');
+  renderBookGrid(TRENDING_BOOKS, 'trending-books');
+  renderBookGrid(CLASSIC_BOOKS, 'classic-books');
+
+  // Live counter animation
+  let n = 50247831;
+  setInterval(() => {
+    n += Math.floor(Math.random() * 3);
+    const el = document.getElementById('stat-books');
+    if (el) el.textContent = n.toLocaleString();
+  }, 4000);
+});
+</script>
+</body>
+</html>
